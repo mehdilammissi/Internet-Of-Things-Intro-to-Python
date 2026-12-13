@@ -1,0 +1,8 @@
+[PASS] project.py exists
+[PASS] bench.py exists
+[PASS] app.py exists
+[PASS] dashboard template exists
+[PASS] README.md exists
+[PASS] docs/photo.jpg exists
+[PASS] live state active
+RESULT 7/7  project "Smart Night Light"  board: SERIAL BOARD (/dev/ttyUSB0)  host raspberrypi  2026-12-12

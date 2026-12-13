@@ -1,0 +1,2 @@
+# Replace this file on the Pi with the live output from:
+# python check.py | tee docs/final.txt

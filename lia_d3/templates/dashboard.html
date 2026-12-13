@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Night Light Dashboard</title>
+  <style>
+    :root {
+      --bg: #f4f6f3;
+      --card: #ffffff;
+      --ink: #17201a;
+      --accent: #1f6f43;
+      --muted: #5c6b61;
+      --border: #d7dfd9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 20px;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .badge {
+      background: #e3f3ea;
+      color: var(--accent);
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+    }
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .tile {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: #fafcfb;
+    }
+    .tile-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; }
+    .tile-val { font-size: 1.45rem; font-weight: 700; margin-top: 4px; }
+    canvas {
+      width: 100%;
+      height: 190px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f5f8f6;
+      display: block;
+      margin-bottom: 18px;
+    }
+    .dimmer-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 18px;
+      background: #fafcfb;
+    }
+    .knob-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      user-select: none;
+      touch-action: none;
+    }
+    .knob-svg {
+      width: 112px;
+      height: 112px;
+      cursor: grab;
+    }
+    .knob-svg:active { cursor: grabbing; }
+    .knob-caption { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    .dimmer-inputs { flex: 1; min-width: 220px; }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    label { min-width: 90px; font-weight: 600; }
+    input[type="number"] {
+      width: 95px;
+      padding: 7px 9px;
+      border: 1px solid #b8c4bc;
+      border-radius: 7px;
+      font-size: 1rem;
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 8px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+    .status-note { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1 id="title">Smart Night Light</h1>
+        <div class="sub" id="meta">waiting for state...</div>
+      </div>
+      <div class="badge" id="conn">connecting</div>
+    </header>
+
+    <div class="tiles" id="tiles"></div>
+    <canvas id="chart" width="730" height="190"></canvas>
+
+    <div class="dimmer-box">
+      <div class="knob-wrap" title="Drag up/down to adjust night-dim brightness (0-100)">
+        <svg id="knobSvg" class="knob-svg" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="46" fill="none" stroke="#dce5df" stroke-width="10" />
+          <circle id="knobArc" cx="60" cy="60" r="46" fill="none" stroke="#1f6f43" stroke-width="10"
+                  stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="0"
+                  transform="rotate(135 60 60)" />
+          <circle cx="60" cy="60" r="35" fill="#ffffff" stroke="#c7d3cb" stroke-width="2" />
+          <line id="knobPointer" x1="60" y1="60" x2="60" y2="28" stroke="#17201a"
+                stroke-width="3.5" stroke-linecap="round" transform="rotate(-135 60 60)" />
+          <text id="knobText" x="60" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="#17201a">100%</text>
+        </svg>
+        <div class="knob-caption">Brightness Knob</div>
+      </div>
+
+      <div class="dimmer-inputs">
+        <div class="row">
+          <label for="brightnessNum">Brightness</label>
+          <input id="brightnessNum" type="number" min="0" max="100" value="100" />
+          <button type="button" id="setBrightnessBtn">Set</button>
+        </div>
+        <div id="controls"></div>
+        <div class="actions" id="buttons"></div>
+        <div class="status-note" id="lastSent">ready</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const historyLight = [];
+    let currentBrightness = 100;
+    let draggingKnob = false;
+    let dragStartY = 0;
+    let dragStartVal = 100;
+
+    function updateKnobVisual(val) {
+      const clamped = Math.max(0, Math.min(100, Number(val) || 0));
+      currentBrightness = Math.round(clamped);
+      const totalArc = 216;
+      const circumference = 2 * Math.PI * 46;
+      const activeLen = (currentBrightness / 100) * totalArc;
+      const arcEl = document.getElementById("knobArc");
+      arcEl.style.strokeDasharray = `${activeLen} ${circumference}`;
+      const angle = -135 + (currentBrightness / 100) * 270;
+      document.getElementById("knobPointer").setAttribute("transform", `rotate(${angle} 60 60)`);
+      document.getElementById("knobText").textContent = `${currentBrightness}%`;
+      const numInput = document.getElementById("brightnessNum");
+      if (document.activeElement !== numInput) {
+        numInput.value = currentBrightness;
+      }
+    }
+
+    async function sendControl(name, value) {
+      document.getElementById("lastSent").textContent = `sent ${name} = ${value}`;
+      await fetch("/api/set", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, value })
+      });
+    }
+
+    function setupKnob() {
+      const knobSvg = document.getElementById("knobSvg");
+      const numInput = document.getElementById("brightnessNum");
+      const setBtn = document.getElementById("setBrightnessBtn");
+
+      knobSvg.addEventListener("pointerdown", (e) => {
+        draggingKnob = true;
+        dragStartY = e.clientY;
+        dragStartVal = currentBrightness;
+        knobSvg.setPointerCapture(e.pointerId);
+      });
+
+      knobSvg.addEventListener("pointermove", (e) => {
+        if (!draggingKnob) return;
+        const deltaY = dragStartY - e.clientY;
+        const nextVal = Math.max(0, Math.min(100, Math.round(dragStartVal + deltaY * 0.8)));
+        updateKnobVisual(nextVal);
+      });
+
+      knobSvg.addEventListener("pointerup", () => {
+        if (!draggingKnob) return;
+        draggingKnob = false;
+        sendControl("brightness", currentBrightness);
+      });
+
+      setBtn.addEventListener("click", () => {
+        const val = Math.max(0, Math.min(100, Number(numInput.value) || 0));
+        updateKnobVisual(val);
+        sendControl("brightness", val);
+      });
+
+      numInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") setBtn.click();
+      });
+
+      updateKnobVisual(100);
+    }
+
+    function drawChart(threshold) {
+      const canvas = document.getElementById("chart");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (typeof threshold === "number") {
+        const ty = h - (Math.max(0, Math.min(100, threshold)) / 100) * (h - 24) - 12;
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = "#b5651d";
+        ctx.beginPath();
+        ctx.moveTo(0, ty);
+        ctx.lineTo(w, ty);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (historyLight.length < 2) return;
+      ctx.strokeStyle = "#1f6f43";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      historyLight.forEach((v, idx) => {
+        const x = (idx / Math.max(1, historyLight.length - 1)) * (w - 20) + 10;
+        const y = h - (Math.max(0, Math.min(100, v)) / 100) * (h - 24) - 12;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function renderStaticControls(data) {
+      const ctrlDiv = document.getElementById("controls");
+      if (!ctrlDiv.dataset.built && data.controls) {
+        ctrlDiv.dataset.built = "1";
+        Object.entries(data.controls).forEach(([key, val]) => {
+          if (key === "brightness") return;
+          const row = document.createElement("div");
+          row.className = "row";
+          row.innerHTML = `
+            <label for="ctrl_${key}">${key}</label>
+            <input id="ctrl_${key}" type="number" step="any" value="${val}" />
+            <button type="button">Set</button>
+          `;
+          row.querySelector("button").addEventListener("click", () => {
+            const v = Number(document.getElementById(`ctrl_${key}`).value);
+            sendControl(key, v);
+          });
+          ctrlDiv.appendChild(row);
+        });
+      }
+
+      const btnDiv = document.getElementById("buttons");
+      if (!btnDiv.dataset.built && Array.isArray(data.buttons)) {
+        btnDiv.dataset.built = "1";
+        data.buttons.forEach((bName) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = bName === "lock_lamp" ? "Toggle Lock (AUTO / ON / OFF)" : bName;
+          btn.addEventListener("click", () => sendControl(bName, true));
+          btnDiv.appendChild(btn);
+        });
+      }
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch("/api/state");
+        const data = await res.json();
+        document.getElementById("conn").textContent = data.online ? "online" : "offline";
+        if (data.title) document.getElementById("title").textContent = data.title;
+        document.getElementById("meta").textContent =
+          `board: ${data.board || "unknown"}, updated ${data.updated || ""}`;
+
+        const tiles = document.getElementById("tiles");
+        const values = data.values || {};
+        tiles.innerHTML = "";
+        Object.entries(values).forEach(([k, v]) => {
+          const t = document.createElement("div");
+          t.className = "tile";
+          t.innerHTML = `<div class="tile-label">${k}</div><div class="tile-val">${v}</div>`;
+          tiles.appendChild(t);
+        });
+
+        if (typeof values.light === "number") {
+          historyLight.push(values.light);
+          if (historyLight.length > 60) historyLight.shift();
+        }
+        if (typeof values.brightness === "number" && !draggingKnob) {
+          updateKnobVisual(values.brightness);
+        }
+        drawChart(values.threshold);
+        renderStaticControls(data);
+      } catch (err) {
+        document.getElementById("conn").textContent = "offline";
+      }
+    }
+
+    setupKnob();
+    poll();
+    setInterval(poll, 500);
+  </script>
+</body>
+</html>
